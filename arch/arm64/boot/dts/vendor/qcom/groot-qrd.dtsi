@@ -2,7 +2,7 @@
 #include <dt-bindings/gpio/gpio.h>
 #include "lito-audio-overlay.dtsi"
 #include "lito-thermal-overlay.dtsi"
-#include "camera/lito-camera-sensor-qrd.dtsi"
+#include "groot-camera-sensor.dtsi"
 #include "lito-sde-display.dtsi"
 #include <dt-bindings/thermal/qmi_thermal.h>
 
