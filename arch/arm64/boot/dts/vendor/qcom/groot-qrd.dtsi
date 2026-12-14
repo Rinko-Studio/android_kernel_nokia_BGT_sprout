@@ -933,6 +933,9 @@
 	irq-gpio = <&tlmm 56 0x2008>;
 	monitor-flag = <1>;
 	monitor-timer-val = <3000>;
+	/* AFE_PORT_ID_SECONDARY_MI2S_RX/TX */
+	afe-rx-portid = <0x1002>;
+	afe-tx-portid = <0x1003>;
 	status = "okay";
 	aw-cali-mode = "aw_misc";
 	};
