@@ -810,7 +810,6 @@
 };
 
 &dsi_ili7807q_txd_fhd_video {
-    qcom,panel-supply-entries = <&dsi_panel_pwr_supply>;
     qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_wled";
     qcom,mdss-dsi-bl-min-level = <1>;
     qcom,mdss-dsi-bl-max-level = <4095>;
