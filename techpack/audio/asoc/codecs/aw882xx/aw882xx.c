@@ -1378,6 +1378,9 @@ static struct snd_kcontrol_new aw882xx_controls[] = {
 		aw882xx_spk_get, aw882xx_spk_set),
 	SOC_ENUM_EXT("aw882xx_receiver_switch", aw882xx_snd_enum[0],
 		aw882xx_rcv_get, aw882xx_rcv_set),
+	/* HMD groot mixer paths select the receiver profile via this name */
+	SOC_ENUM_EXT("aw882xx_speaker_stereo_switch", aw882xx_snd_enum[0],
+		aw882xx_rcv_get, aw882xx_rcv_set),
 	SOC_ENUM_EXT("aw882xx_rx_switch", aw882xx_snd_enum[1],
 		aw882xx_algo_get, aw882xx_algo_set),
 	SOC_ENUM_EXT("aw882xx_tx_switch", aw882xx_snd_enum[1],
