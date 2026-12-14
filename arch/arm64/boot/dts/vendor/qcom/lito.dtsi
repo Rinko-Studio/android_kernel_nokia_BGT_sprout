@@ -521,6 +521,20 @@
 			size = <0 0x2800000>;
 		};
 
+		pstore_mem: ramoops@AFF00000 {
+			compatible = "ramoops";
+			reg = <0x0 0xAFF00000 0x0 0x100000>;
+			record-size = <0x40000>;
+			console-size = <0x40000>;
+			pmsg-size = <0x40000>;
+		};
+
+		bootlog_mem: boot_log_region@0 {
+			compatible = "removed-dma-pool";
+			no-map;
+			reg = <0x0 0xB0000000 0x0 0x80000>;
+		}; 
+
 		/* global autoconfigured region for contiguous allocations */
 		linux,cma {
 			compatible = "shared-dma-pool";
