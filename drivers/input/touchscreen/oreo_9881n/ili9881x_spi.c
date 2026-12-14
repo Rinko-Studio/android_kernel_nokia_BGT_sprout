@@ -348,7 +348,8 @@ static int ili_spi_wrapper(u8 *txbuf, u32 wlen, u8 *rxbuf, u32 rlen, bool spi_ir
 		/* 3 bytes data consist of length and header */
 		if ((wlen + 3) > sizeof(wdata)) {
 			ILI_ERR("WARNING! wlen(%d) > wdata(%d), using wdata length to transfer\n", wlen, (int)sizeof(wdata));
-			wlen = sizeof(wdata);
+			/* leave room for the 3-byte header and the checksum */
+			wlen = sizeof(wdata) - 4;
 		}
 	}
 
@@ -397,7 +398,8 @@ static int ili_spi_wrapper(u8 *txbuf, u32 wlen, u8 *rxbuf, u32 rlen, bool spi_ir
 
 		wlen += index;
 
-		ipio_memcpy(&wdata[index], txbuf, wlen, wlen);
+		ipio_memcpy(&wdata[index], txbuf, wlen - index,
+			    sizeof(wdata) - index);
 
 		/*
 		* NOTE: If TP driver is doing MP test and commanding 0xF1 to FW, we add a checksum
