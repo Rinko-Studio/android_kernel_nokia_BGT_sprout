@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+ccflags-y += -DCONFIG_AW882XX_CODEC -DCONFIG_AW882XX_DSP
+
+obj-$(CONFIG_SND_SOC_AWINIC_AW882XX) += audio_aw882xx.o
+audio_aw882xx-y := aw882xx.o
