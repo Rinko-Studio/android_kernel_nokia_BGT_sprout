@@ -79,4 +79,6 @@ obj-$(CONFIG_FPR_FPC)		+= fpr_FingerprintCard/
 obj-y                           += qrc/
 obj-$(CONFIG_AW8624_HAPTIC) 	+= aw8624_haptic/
 obj-$(CONFIG_DRV2624_HAPTIC) 	+= drv2624_haptic/
+obj-$(CONFIG_ANTCABLE_DETECT)   += ant_ctrl_detect.o
+obj-$(CONFIG_DEBUG_BOOTLOADER_LOG)  += bootloader_log.o
 obj-$(CONFIG_HQ_SYSFS_SUPPORT)  += hqsysfs/
