@@ -15,6 +15,8 @@ enum {
 extern int wcd938x_info_create_codec_entry(struct snd_info_entry *codec_root,
 				    struct snd_soc_component *component);
 extern int wcd938x_get_codec_variant(struct snd_soc_component *component);
+extern void set_ex_spk_pa_gpio(int gpio);
+extern void ex_spk_pa_lock_init(void);
 #else
 extern int wcd938x_info_create_codec_entry(struct snd_info_entry *codec_root,
 				    struct snd_soc_component *component)
@@ -24,6 +26,12 @@ extern int wcd938x_info_create_codec_entry(struct snd_info_entry *codec_root,
 extern int wcd938x_get_codec_variant(struct snd_soc_component *component)
 {
 	return 0;
+}
+static inline void set_ex_spk_pa_gpio(int gpio)
+{
+}
+static inline void ex_spk_pa_lock_init(void)
+{
 }
 #endif /* CONFIG_SND_SOC_WCD938X */
 #endif /* _WCD938X_H */

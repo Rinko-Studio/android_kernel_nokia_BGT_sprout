@@ -10,6 +10,8 @@
 #include <linux/delay.h>
 #include <linux/kernel.h>
 #include <linux/component.h>
+#include <linux/gpio.h>
+#include <linux/spinlock.h>
 #include <sound/soc.h>
 #include <sound/tlv.h>
 #include <soc/soundwire.h>
@@ -42,6 +44,52 @@
 #define ADC_MODE_VAL_ULP2     0x0B
 
 #define NUM_ATTEMPTS 5
+
+/*
+ * External speaker PA (handset/HAC path), driven through a GPIO that the
+ * machine driver hands over via set_ex_spk_pa_gpio(). The PA operating
+ * mode is selected by the number of low->high pulses sent on enable.
+ */
+static int ex_spk_pa_gpio = -1;
+static DEFINE_SPINLOCK(ex_spk_pa_lock);
+static int msm_ext_spk_pa_mode = 2;
+
+void set_ex_spk_pa_gpio(int gpio)
+{
+	ex_spk_pa_gpio = gpio;
+}
+EXPORT_SYMBOL(set_ex_spk_pa_gpio);
+
+void ex_spk_pa_lock_init(void)
+{
+	spin_lock_init(&ex_spk_pa_lock);
+}
+EXPORT_SYMBOL(ex_spk_pa_lock_init);
+
+static void ex_spk_pa_power_enable(struct device *dev, bool enable)
+{
+	unsigned long flags;
+	int i;
+
+	if (!gpio_is_valid(ex_spk_pa_gpio))
+		return;
+
+	if (enable) {
+		msleep(15);
+		spin_lock_irqsave(&ex_spk_pa_lock, flags);
+		for (i = 0; i < msm_ext_spk_pa_mode; i++) {
+			gpio_direction_output(ex_spk_pa_gpio, 0);
+			gpio_direction_output(ex_spk_pa_gpio, 1);
+		}
+		spin_unlock_irqrestore(&ex_spk_pa_lock, flags);
+		dev_info(dev, "%s: PA1 mode(%d) enabled ok\n", __func__,
+			 msm_ext_spk_pa_mode);
+	} else {
+		gpio_direction_output(ex_spk_pa_gpio, 0);
+		dev_info(dev, "%s: PA1 disabled\n", __func__);
+	}
+	msleep(15);
+}
 
 enum {
 	CODEC_TX = 0,
@@ -1139,6 +1187,7 @@ static int wcd938x_codec_enable_ear_pa(struct snd_soc_dapm_widget *w,
 			wcd_enable_irq(&wcd938x->irq_info,
 					WCD938X_IRQ_HPHL_PDM_WD_INT);
 		}
+		ex_spk_pa_power_enable(component->dev, true);
 		break;
 	case SND_SOC_DAPM_PRE_PMD:
 		if (wcd938x->ear_rx_path & EAR_RX_PATH_AUX) {
@@ -1181,6 +1230,7 @@ static int wcd938x_codec_enable_ear_pa(struct snd_soc_dapm_widget *w,
 			snd_soc_component_update_bits(component,
 						      WCD938X_FLYBACK_EN,
 						      0x04, 0x04);
+		ex_spk_pa_power_enable(component->dev, false);
 		break;
 	};
 	return ret;
@@ -2584,6 +2634,28 @@ static const struct snd_kcontrol_new wcd9385_snd_controls[] = {
 			wcd938x_tx_mode_get, wcd938x_tx_mode_put),
 };
 
+static const char * const msm_ext_spk_pa_mode_text[] = {
+	"Off", "Mode_1", "Mode_2", "Mode_3", "Mode_4", "Mode_5",
+	"Mode_6", "Mode_7", "Mode_8", "Mode_9", "Mode_10",
+};
+
+static SOC_ENUM_SINGLE_EXT_DECL(msm_ext_spk_pa_mode_enum,
+				msm_ext_spk_pa_mode_text);
+
+static int msm_ext_spk_pa_mode_get(struct snd_kcontrol *kcontrol,
+				   struct snd_ctl_elem_value *ucontrol)
+{
+	ucontrol->value.integer.value[0] = msm_ext_spk_pa_mode;
+	return 0;
+}
+
+static int msm_ext_spk_pa_mode_put(struct snd_kcontrol *kcontrol,
+				   struct snd_ctl_elem_value *ucontrol)
+{
+	msm_ext_spk_pa_mode = ucontrol->value.integer.value[0];
+	return 0;
+}
+
 static const struct snd_kcontrol_new wcd938x_snd_controls[] = {
 	SOC_SINGLE_EXT("HPHL_COMP Switch", SND_SOC_NOPM, 0, 1, 0,
 		wcd938x_get_compander, wcd938x_set_compander),
@@ -2605,6 +2677,8 @@ static const struct snd_kcontrol_new wcd938x_snd_controls[] = {
 			analog_gain),
 	SOC_SINGLE_TLV("ADC4 Volume", WCD938X_ANA_TX_CH4, 0, 20, 0,
 			analog_gain),
+	SOC_ENUM_EXT("Ext Spk PA Mode", msm_ext_spk_pa_mode_enum,
+		msm_ext_spk_pa_mode_get, msm_ext_spk_pa_mode_put),
 };
 
 static const struct snd_kcontrol_new adc1_switch[] = {

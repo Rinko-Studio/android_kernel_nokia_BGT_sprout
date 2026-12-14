@@ -7,6 +7,7 @@
 #include <linux/delay.h>
 #include <linux/gpio.h>
 #include <linux/of_gpio.h>
+#include <linux/pinctrl/consumer.h>
 #include <linux/platform_device.h>
 #include <linux/slab.h>
 #include <linux/io.h>
@@ -8486,6 +8487,67 @@ static void parse_cps_configuration(struct platform_device *pdev,
 	}
 }
 
+static int ext_spk_pa_gpio = -1;
+
+static int ext_spk_pa_init(struct platform_device *pdev)
+{
+	struct pinctrl *pinctrl;
+	struct pinctrl_state *pa_act, *pa_sus;
+	int ret;
+
+	ext_spk_pa_gpio = of_get_named_gpio(pdev->dev.of_node,
+					    "qcom,ext-spk-pa-gpio", 0);
+	if (!gpio_is_valid(ext_spk_pa_gpio))
+		return 0;
+
+	ret = gpio_request(ext_spk_pa_gpio, "ext_spk_pa_gpio");
+	if (ret) {
+		pr_err("%s: gpio_request failed for ext_spk_pa_gpio(ret %d)\n",
+		       __func__, ret);
+		ext_spk_pa_gpio = -1;
+		return ret;
+	}
+
+	pinctrl = devm_pinctrl_get(&pdev->dev);
+	if (IS_ERR_OR_NULL(pinctrl)) {
+		pr_err("%s: Unable to get pinctrl handle\n", __func__);
+		return -EINVAL;
+	}
+
+	pa_sus = pinctrl_lookup_state(pinctrl, "ext_spk_pa_sus");
+	if (IS_ERR_OR_NULL(pa_sus)) {
+		pr_err("%s: Unable to get pinctrl disable handle\n", __func__);
+		return -EINVAL;
+	}
+
+	pa_act = pinctrl_lookup_state(pinctrl, "ext_spk_pa_act");
+	if (IS_ERR_OR_NULL(pa_act)) {
+		pr_err("%s: Unable to get pinctrl active handle\n", __func__);
+		return -EINVAL;
+	}
+
+	ret = pinctrl_select_state(pinctrl, pa_act);
+	if (ret < 0) {
+		pr_err("%s: failed to configure the gpio\n", __func__);
+		return ret;
+	}
+
+	gpio_direction_output(ext_spk_pa_gpio, 0);
+	set_ex_spk_pa_gpio(ext_spk_pa_gpio);
+	ex_spk_pa_lock_init();
+
+	return 0;
+}
+
+static void ext_spk_pa_deinit(void)
+{
+	if (gpio_is_valid(ext_spk_pa_gpio)) {
+		set_ex_spk_pa_gpio(-1);
+		gpio_free(ext_spk_pa_gpio);
+		ext_spk_pa_gpio = -1;
+	}
+}
+
 static int msm_asoc_machine_probe(struct platform_device *pdev)
 {
 	struct snd_soc_card *card = NULL;
@@ -8539,6 +8601,9 @@ static int msm_asoc_machine_probe(struct platform_device *pdev)
 		ret = -EPROBE_DEFER;
 		goto err;
 	}
+
+	if (ext_spk_pa_init(pdev))
+		pr_err("%s: ext_spk_pa GPIO init failed\n", __func__);
 
 	ret = msm_init_aux_dev(pdev, card);
 	if (ret)
@@ -8703,6 +8768,7 @@ static int msm_asoc_machine_probe(struct platform_device *pdev)
 
 	return 0;
 err:
+	ext_spk_pa_deinit();
 	devm_kfree(&pdev->dev, pdata);
 	return ret;
 }
@@ -8710,6 +8776,8 @@ err:
 static int msm_asoc_machine_remove(struct platform_device *pdev)
 {
 	struct snd_soc_card *card = platform_get_drvdata(pdev);
+
+	ext_spk_pa_deinit();
 
 	snd_event_master_deregister(&pdev->dev);
 	snd_soc_unregister_card(card);
