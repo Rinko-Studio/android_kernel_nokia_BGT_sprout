@@ -567,8 +567,12 @@ static int aw882xx_get_cali_re_from_nv(struct aw882xx *aw882xx, uint32_t *cali_r
 	uint32_t read_re;
 	const struct firmware *fw = NULL;
 
-	/*open cali file*/
-	if (request_firmware(&fw, AWINIC_CALI_FILE, aw882xx->dev)) {
+	/*
+	 * open cali file; don't fall back to the usermode helper, an
+	 * uncalibrated device would otherwise stall every speaker start
+	 * until the fallback times out
+	 */
+	if (request_firmware_direct(&fw, AWINIC_CALI_FILE, aw882xx->dev)) {
 		pr_err("%s: open %s failed!", __func__, AWINIC_CALI_FILE);
 		return rc;
 	}
