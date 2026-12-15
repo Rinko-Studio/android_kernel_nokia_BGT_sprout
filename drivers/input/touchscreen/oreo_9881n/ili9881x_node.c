@@ -1284,7 +1284,7 @@ int ili_get_tp_recore_data(void)
 	u8 buf[8] = {0}, record_case = 0;
 	s8 index;
 	u16 *raw = NULL, *raw_ptr = NULL, frame_len = 0;
-	u32 base_addr = 0x20000, addr, len, *ptr, i, fcnt;
+	u32 base_addr = 0x20000, addr, len, i, fcnt;
 	struct record_state record_stat;
 	bool ice = atomic_read(&ilits->ice_stat);
 
@@ -1308,7 +1308,6 @@ int ili_get_tp_recore_data(void)
 		ILI_ERR("Failed to allocate packet memory, %ld\n", PTR_ERR(raw));
 		return -1;
 	}
-	ptr = (u32*)raw;
 
 	if (!ice)
 		ili_ice_mode_ctrl(ENABLE, ON);
@@ -2457,7 +2456,7 @@ static int netlink_init(void)
 
 void ili_node_init(void)
 {
-	int i = 0, ret = 0;
+	int i = 0;
 
 	proc_dir_ilitek = proc_mkdir("ilitek", NULL);
 
@@ -2467,7 +2466,6 @@ void ili_node_init(void)
 		if (iliproc[i].node == NULL) {
 			iliproc[i].isCreated = false;
 			ILI_ERR("Failed to create %s under /proc\n", iliproc[i].name);
-			ret = -ENODEV;
 		} else {
 			iliproc[i].isCreated = true;
 			ILI_INFO("Succeed to create %s under /proc\n", iliproc[i].name);
